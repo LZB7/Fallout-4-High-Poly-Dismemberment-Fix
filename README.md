@@ -1,5 +1,8 @@
 # Fallout 4 High-Poly Dismemberment Fix
 
+> **Historical standalone F4SE implementation**  
+> This archive preserves the final MIT-licensed standalone code, build instructions and empty-subsegment fix for compatibility and future engineering reference. It requires neither CommonLibF4 nor Address Library. Use main for ongoing development. The experimental configuration is retained for reproducibility.
+
 Open-source software licensed under the [MIT License](LICENSE). Copyright (c) 2026 LZB7. Incorporated third-party components retain their own notices and terms; see [licensing and attribution](docs/LICENSING.md).
 
 A small Windows x64 F4SE plugin that corrects truncated mesh-range starts in Fallout 4's dismemberment compute pipeline. Meshes still need valid segments, cut offsets and SSF definitions. The plugin does not edit assets, split meshes, reorder triangles or redistribute Bethesda shaders.
@@ -48,3 +51,4 @@ See [licensing and attribution](docs/LICENSING.md), [contribution guidance](CONT
 ## Maintenance update
 
 Thanks to [srchnfnd](https://github.com/srchnfnd) for identifying [issue #2](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/issues/2), supplying the affected outfit data and proposing the correction. Empty subsegments now accept either native encoding without triggering correction on their own. The maintainer tested both maintenance builds on 1.11.240. The 1.11.221 profile has automated validation only.
+
