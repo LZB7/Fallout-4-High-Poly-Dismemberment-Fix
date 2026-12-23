@@ -43,4 +43,8 @@ The primary configuration recognizes the exact validated shader hash. Experiment
 
 The original diagnostic/corrective development project is preserved outside this maintained source tree. No new gameplay verification on 221 is claimed.
 
-See [licensing and attribution](docs/LICENSING.md), [contribution guidance](CONTRIBUTING.md), [issue reporting](SUPPORT.md) and [future work](docs/FUTURE.md). The project's original code is MIT-licensed. The SDK is fetched into ignored storage rather than redistributed in the repository. Retain all incorporated third-party notices.
+See [licensing and attribution](docs/LICENSING.md), [contribution guidance](CONTRIBUTING.md), [issue reporting](SUPPORT.md) and [future work](docs/FUTURE.md). The project's original code is MIT-licensed.
+
+## Maintenance update
+
+Thanks to [srchnfnd](https://github.com/srchnfnd) for identifying [issue #2](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/issues/2), supplying the affected outfit data and proposing the correction. Empty subsegments now accept either native encoding without triggering correction on their own. The maintainer tested both maintenance builds on 1.11.240. The 1.11.221 profile has automated validation only.
