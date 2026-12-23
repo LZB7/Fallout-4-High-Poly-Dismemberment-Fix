@@ -8,7 +8,42 @@
 unsigned checks{};
 void check(bool v,std::source_location at=std::source_location::current()){++checks;if(!v){std::cerr<<"FAIL "<<checks<<" "<<at.file_name()<<":"<<at.line()<<"\n";std::exit(1);}}
 #include "ShaderReplay.h"
+// Issue #2, srchnfnd's observed arm segment and a small mixed shape.
+void emptySubsegments(){
+ using namespace correction;
+ diag::Context c{};c.valid=c.rangesValid=true;c.entries=139959;c.childCount=4;
+ c.ranges[0]={111726,3525,true};c.ranges[1]={122301,3583,true};
+ c.ranges[2]={133050,2303,true};c.ranges[3]={139959,0,true};
+ std::array<std::uint32_t,84>w{};w[32]=1;w[33]=4;w[34]=c.entries;
+ w[36]=0xB46E0DC5;w[40]=0xDDBD0DFF;w[44]=0x07BA08FF;
+ auto plan=[&]{return prepare(Mode::Enabled,c,w);};
+ for(auto word:{0u,139959u<<16}){
+  w[48]=word;w[51]=1;
+  auto p=plan();check(p.eligible&&p.substitute&&p.sideband==0x25);
+  auto expected=w;expected[35]=0x25;check(p.words==expected);
+  for(unsigned i=0;i<3;++i)check(reconstruct(w[36+i*4],p.sideband,i)==c.ranges[i].start);
+  for(unsigned i=49;i<=51;++i){auto old=w[i];w[i]=2;check(!plan().eligible);w[i]=old;}
+ }
+ for(auto word:{1u,139956u<<16,(139959u<<16)|1u}){w[48]=word;check(!plan().eligible);}
+ w[48]=0;
+ for(auto row:{diag::Range{139959,0,false},diag::Range{139958,0,true},
+               diag::Range{139962,0,true},diag::Range{262146,0,true}}){
+  c.ranges[3]=row;check(!plan().eligible);
+ }
+ c.ranges[3]={139959,0,true};
+ w[44]=0;check(!plan().eligible);w[44]=0x07BA08FE;check(!plan().eligible);
+ w[44]=0x07BA0900;c.ranges[2].triangles=2304;check(!plan().eligible);
+ c.ranges[0]={0,162,true};w[36]=162;c.ranges[1]={486,0,true};w[40]=0;
+ c.ranges[2]={486,54,true};w[44]=(486u<<16)|54;
+ for(unsigned end:{139959u,648u}){
+  w[34]=c.entries=end;c.ranges[3]={end,0,true};
+  for(auto word:{0u,end<<16}){
+   w[48]=word;auto p=plan();check(p.eligible&&!p.substitute&&!p.sideband&&p.words==w);
+  }
+ }
+}
 int main(){
+ emptySubsegments();
  using namespace correction;
  diag::Context c{};c.valid=c.rangesValid=true;c.entries=400000;
  std::array<std::uint32_t,84>w{};w[32]=1;w[33]=12;w[34]=c.entries;w[35]=0xdeadc0de;
