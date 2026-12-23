@@ -3,7 +3,7 @@
   "commonlibf4": {
     "repository": "https://github.com/asdasdduck/commonlibf4",
     "commit": "38e7172c13f8c407b507ad0d5c36e7f59db86d01",
-    "license": "GPL-3.0 with Modding Exception and GPL-3.0 Linking Exception (see lib/commonlibf4/EXCEPTIONS)",
+    "license": "GPL-3.0-or-later with Modding Exception and GPL-3.0 Linking Exception (with Corresponding Source)",
     "submodules": {
       "lib/commonlib-shared": "5408d22adf937cc00e0ccd4bdeef66021172884d",
       "lib/dearmoddingui-api": "acabd633c9d3b9c774247c635b6fe2a22f9807ea"
@@ -12,7 +12,10 @@
   "build": {
     "tool": "xmake >= 3.0.0",
     "compiler": "MSVC (Visual Studio 2022), x64",
-    "packages": "xmake-managed: spdlog v1.16.0 (required by commonlib-shared)"
+    "packages": "xmake-managed: spdlog v1.16.0 (required by commonlib-shared)",
+    "xmake_tested": "3.1.2",
+    "xmake_repo": "087936289621d41d289ff3f25a98bc03606da751",
+    "spdlog_zip_sha256": "3d25808d2fc4db86621a46855800c99ab5734999b61c4cbf9470edf631555397"
   },
   "runtime_data": "Address Library for F4SE Plugins (version-<runtime>.bin) for the installed game version",
   "vendored": {

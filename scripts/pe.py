@@ -25,11 +25,12 @@ class PE:
     def exports(self):
         rva,_=self.directory(0);off=self.offset(rva)
         _,_,_,_,_,_,functions,names,addresses,name_table,ordinals=struct.unpack_from('<IIHHIIIIIII',self.data,off)
-        assert functions==names==2
+        assert functions==names==3
         out={}
         for i in range(names):
             name=self.string(self.u32(name_table+4*i))
             ordinal=struct.unpack_from('<H',self.data,self.offset(ordinals+2*i))[0]
+            assert ordinal<functions and name not in out
             out[name]=self.u32(addresses+4*ordinal)
         return out
     def imports(self):
@@ -39,4 +40,3 @@ class PE:
             if not any(entry):break
             out.append(self.string(entry[3]));rva+=20
         return out
-

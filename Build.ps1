@@ -3,16 +3,21 @@ param(
     [string]$Python = 'python',
     [switch]$RunTests,
     [string]$ReferenceOG,
-    [string]$ReferenceNG,
+    [string]$Reference221,
     [string]$ReferenceAE,
     [string]$AddressLibrary,
     [string]$FixtureDirectory
 )
-# Builds one variant with xmake + CommonLibF4 (MSVC). Note: CommonLibF4's plugin
-# rule also installs the DLL when XSE_FO4_MODS_PATH or XSE_FO4_GAME_PATH is set.
+# The xmake rule disables automatic installation. Also mask install destinations.
+$mods=$env:XSE_FO4_MODS_PATH
+$game=$env:XSE_FO4_GAME_PATH
 $ErrorActionPreference = 'Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
+    $env:XSE_FO4_MODS_PATH=$null
+    $env:XSE_FO4_GAME_PATH=$null
+    & $Python scripts/check_pins.py
+    if ($LASTEXITCODE) { throw 'Unverified dependency checkout' }
     $experimental = if ($Variant -eq 'experimental') { 'y' } else { 'n' }
     & xmake f -m release "--experimental=$experimental" -y
     if ($LASTEXITCODE) { throw 'xmake configuration failed' }
@@ -33,16 +38,27 @@ try {
         & "./$out/CoreTests.exe"
         if ($LASTEXITCODE) { throw 'Core tests failed' }
 
-        if (-not $ReferenceOG -or -not $ReferenceNG -or -not $ReferenceAE -or -not $AddressLibrary) {
-            throw 'Site tests need -ReferenceOG/-ReferenceNG/-ReferenceAE (1.10.163/1.10.984/1.11.240 EXEs) and -AddressLibrary (folder with version-*.bin)'
+        if (-not $ReferenceOG -or -not $Reference221 -or -not $ReferenceAE -or -not $AddressLibrary) {
+            throw 'Provide OG decoded image, AE 221 and 240 EXEs and their Address Library folder'
         }
+        function Find-AddressBin([string]$version) {
+            foreach ($prefix in @('', 'Address Library - ')){
+                $file=Join-Path $AddressLibrary "${prefix}version-$version-0.bin"
+                if(Test-Path -LiteralPath $file){return $file}
+            }
+            throw "Missing Address Library for $version"
+        }
+        & $Python scripts/verify_profiles.py --reference240 $ReferenceAE --reference221 $Reference221
+        if ($LASTEXITCODE) { throw 'AE reference hashes failed' }
         & xmake build SiteTests
         if ($LASTEXITCODE) { throw 'Site test build failed' }
-        & "./$out/SiteTests.exe" og $ReferenceOG (Join-Path $AddressLibrary 'version-1-10-163-0.bin') `
-            ngae $ReferenceNG (Join-Path $AddressLibrary 'version-1-10-984-0.bin') `
-            ngae $ReferenceAE (Join-Path $AddressLibrary 'version-1-11-240-0.bin')
+        & "./$out/SiteTests.exe" 163 $ReferenceOG (Find-AddressBin '1-10-163') 221 $Reference221 (Find-AddressBin '1-11-221') 240 $ReferenceAE (Find-AddressBin '1-11-240')
         if ($LASTEXITCODE) { throw 'Site tests failed' }
 
+        & xmake build ProductionHarness
+        if ($LASTEXITCODE) { throw 'Harness build failed' }
+        & "./$out/ProductionHarness.exe" $ReferenceAE $Reference221 $ReferenceOG
+        if ($LASTEXITCODE) { throw 'Harness failed' }
         if (-not $FixtureDirectory) { throw 'Provide private replay fixtures to run the complete GPU regression suite' }
         New-Item -ItemType Directory -Force -Path validation/shader | Out-Null
         foreach ($fixture in @('native.dxbc','indices.bin','vertices.bin','arm-constants.bin','thigh-constants.bin','right-thigh-constants.bin')) {
@@ -59,4 +75,4 @@ try {
             if ($LASTEXITCODE) { throw 'Shader identity tests failed' }
         }
     }
-} finally { Pop-Location }
+} finally { $env:XSE_FO4_MODS_PATH=$mods; $env:XSE_FO4_GAME_PATH=$game; Pop-Location }

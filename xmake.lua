@@ -7,7 +7,7 @@ local version = has_config("experimental") and "1.1.1" or "1.1.0"
 
 set_project("HighPolyDismembermentFix")
 set_version(version)
-set_license("MIT")
+set_license("GPL-3.0") -- combined build, see docs/LICENSING.md
 set_languages("c++23")
 set_warnings("allextra")
 set_encodings("utf-8")
@@ -25,8 +25,10 @@ option("experimental", function()
 end)
 
 target("HighPolyDismembermentFix", function()
+    set_values("commonlib.plugin.install", false)
     add_rules("commonlibf4.plugin", {
         name = "HighPolyDismembermentFix",
+        plugin_template = path.join(os.projectdir(), "src/commonlibf4-plugin.cpp.in"),
         author = "High-Poly Dismemberment Fix contributors",
         description = "Corrects truncated mesh-range starts in Fallout 4's dismemberment compute shader"
     })
@@ -43,6 +45,17 @@ target("HighPolyDismembermentFix", function()
     add_syslinks("d3d11", "d3dcompiler", "bcrypt", "dxguid")
 
     add_installfiles("config/HighPolyDismembermentFix.ini", { prefixdir = "F4SE/Plugins" })
+end)
+
+target("ProductionHarness", function()
+    set_kind("binary")
+    set_default(false)
+    add_deps("commonlibf4")
+    add_options("experimental")
+    add_defines('HPDF_VERSION_LABEL="test"', "WIN32_LEAN_AND_MEAN", "NOMINMAX", "NDEBUG")
+    add_includedirs("src")
+    add_files("tests/ProductionHarness.cpp", "tests/TestHooks.cpp", "vendor/dxbc-checksum/DXBCChecksum.cpp")
+    add_syslinks("d3d11", "d3dcompiler", "bcrypt", "dxguid")
 end)
 
 -- Offline site-table verification against reference EXEs (see README).

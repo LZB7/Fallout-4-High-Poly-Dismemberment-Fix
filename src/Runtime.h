@@ -1,5 +1,5 @@
 #pragma once
-// Boundary between the CommonLibF4 entry point (Plugin.cpp, Hooks.cpp) and the
+// Boundary between the CommonLibF4 entry point (Plugin.cpp) and the
 // correction runtime (Runtime.cpp), which uses the Windows SDK D3D11 headers.
 // Only plain types cross it.
 #include <cstddef>
@@ -25,7 +25,7 @@ struct Settings
 
 // Reads HighPolyDismembermentFix.ini beside the DLL, pins the module and
 // starts the asynchronous message queue.
-Settings StartRuntime(const char* runtimeLabel) noexcept;
+Settings StartRuntime(const char* runtimeLabel);
 // Must precede hook installation; the hooks forward to these originals.
 void ConfigureRuntime(const RuntimeAddresses& addresses) noexcept;
 void SetInstalled(bool installed) noexcept;

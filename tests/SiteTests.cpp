@@ -1,6 +1,6 @@
 // Verifies the shared interception table against privately supplied clean EXEs
 // and their Address Library bins. Portable C++: never executes game code.
-// Usage: SiteTests <og|ngae> <Fallout4.exe> <version-x-y-z-0.bin> [...]
+// Usage: SiteTests <163|221|240> <Fallout4.exe> <version-x-y-z-0.bin> [...]
 #include "../src/Sites.h"
 #include <cstdio>
 #include <cstdlib>
@@ -77,18 +77,24 @@ int main(int argc, char** argv)
 	CHECK(!parse("4").valid && !parse("ZZ").valid && !parse("").valid);
 	for (int arg = 1; arg < argc; arg += 3) {
 		const std::string kind = argv[arg];
-		CHECK(kind == "og" || kind == "ngae");
-		const auto layout = kind == "og" ? Layout::OG : Layout::NGAE;
-		const auto other = kind == "og" ? Layout::NGAE : Layout::OG;
-		auto image = map(load(argv[arg + 1]));
+		CHECK(kind == "163" || kind == "221" || kind == "240");
+		const auto layout = kind == "163" ? Layout::OG : Layout::NGAE;
+		const auto other = kind == "163" ? Layout::NGAE : Layout::OG;
+		const auto& profile=kind=="163"?release::profile163:kind=="221"?release::profile221:release::profile240;
+  auto raw=load(argv[arg+1]);
+  auto image=kind=="163" && raw.size()==profile.imageSize ? Image{std::move(raw)} : map(raw);
 		const auto bin = load(argv[arg + 2]);
 		Addresses a{};
 		for (unsigned f = 0; f < FieldCount; ++f) {
 			a[f] = resolve(bin, ids[static_cast<unsigned>(layout)][f]);
 			CHECK(a[f] != 0);
 		}
-		auto reader = [&](std::uintptr_t p, void* out, std::size_t n) { return image.read(p, out, n); };
-		const char* failure = verify(layout, a, reader);
+		std::ifstream file(argv[arg+2],std::ios::binary);
+  Addresses live{};
+  CHECK(readIds(file,bin.size(),layout,Image::base,live) && live==a);
+  file.seekg(0);CHECK(!readIds(file,bin.size()-1,layout,Image::base,live));
+  auto reader = [&](std::uintptr_t p, void* out, std::size_t n) { return image.read(p, out, n); };
+		const char* failure = verifyProfile(profile, Image::base, a, reader);
 		if (failure) std::fprintf(stderr, "%s: %s\n", argv[arg + 1], failure);
 		CHECK(failure == nullptr);
 
@@ -104,12 +110,14 @@ int main(int argc, char** argv)
 		auto mutate = [&](std::uintptr_t address, const char* label) {
 			auto& byte = image.bytes[address - Image::base];
 			byte ^= 0x01;
-			const char* r = verify(layout, a, reader);
+			const char* r = verifyProfile(profile, Image::base, a, reader);
 			byte ^= 0x01;
 			if (!r) std::fprintf(stderr, "mutation not detected: %s\n", label);
 			CHECK(r != nullptr);
 		};
-		mutate(h.shapeSite, "shape opcode");
+		for(unsigned j=0;j<profile.count;++j)mutate(Image::base+profile.contracts[j].rva,profile.contracts[j].name);
+  CHECK(verifyProfile(kind=="240"?release::profile221:release::profile240, Image::base,a,reader));
+  mutate(h.shapeSite, "shape opcode");
 		mutate(h.shapeSite + 1, "shape rel32");
 		mutate(h.uploadSite, "upload opcode");
 		mutate(h.uploadSite + 2, "upload rel32");
@@ -124,9 +132,9 @@ int main(int argc, char** argv)
 		// Patched instructions (as after a hook install) are rejected.
 		auto& op = image.bytes[h.tailSite - Image::base];
 		op = 0xE8;
-		CHECK(verify(layout, a, reader) != nullptr);
+		CHECK(verifyProfile(profile, Image::base, a, reader) != nullptr);
 		op = 0xE9;
-		CHECK(verify(layout, a, reader) == nullptr);
+		CHECK(verifyProfile(profile, Image::base, a, reader) == nullptr);
 		// A missing ID fails closed.
 		auto missing = a;
 		missing[TlsIndex] = 0;

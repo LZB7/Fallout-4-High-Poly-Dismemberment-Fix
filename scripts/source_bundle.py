@@ -1,26 +1,30 @@
-"""Create an allowlisted source archive without local SDKs/private fixtures."""
-import argparse,hashlib,json,zipfile
+"""Collect the source for a local review build. Never include Git state or private fixtures."""
 from pathlib import Path
+import hashlib,json,subprocess,sys,zipfile
 ROOT=Path(__file__).resolve().parents[1]
-def main():
-    p=argparse.ArgumentParser();p.add_argument('output',type=Path);a=p.parse_args()
-    roots=['src','scripts','tests','docs','config','vendor/dxbc-checksum']
-    files=[ROOT/n for n in ['LICENSE','README.md','Build.ps1','CONTRIBUTING.md','SUPPORT.md','THIRD_PARTY_NOTICES.txt','dependencies.json','.gitignore']]
-    for d in roots:
-        files.extend(f for f in (ROOT/d).rglob('*') if f.is_file() and '__pycache__' not in f.parts)
-    files=sorted(set(files));assert len(files)>15
-    for f in files:
-        assert f.suffix.lower() not in ['.dll','.exe','.pdb','.ba2','.dxbc','.bin','.nif','.ssf','.pyc']
-        raw=f.read_bytes()
-        for separator in (47,92):
-            personal_prefix=bytes([67,58,separator])+b'Users'+bytes([separator])
-            assert personal_prefix not in raw, f.name
-    with zipfile.ZipFile(a.output,'w',zipfile.ZIP_DEFLATED,9) as z:
-        for f in files:z.write(f,f.relative_to(ROOT).as_posix())
-    with zipfile.ZipFile(a.output) as z:
-        assert z.testzip() is None
-        assert not any(n.startswith(('vendor/f4se/','validation/','build/')) for n in z.namelist())
-    result=dict(archive=a.output.name,sha256=hashlib.sha256(a.output.read_bytes()).hexdigest(),files=[f.relative_to(ROOT).as_posix() for f in files],license='MIT')
-    (ROOT/'validation/source-bundle.json').write_text(json.dumps(result,indent=2)+'\n')
-    print('Verified source-only archive:',a.output,';',len(files),'files')
-if __name__=='__main__':main()
+LIB=ROOT/'lib/commonlibf4'
+spec=json.loads((ROOT/'dependencies.json').read_text())
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+def collect(spdlog):
+    subprocess.run([sys.executable,str(ROOT/'scripts/check_pins.py')],check=True)
+    if subprocess.check_output(['git','status','--porcelain'],cwd=ROOT):
+        raise SystemExit('Commit the reviewed source before packaging')
+    sources={}
+    hashes={}
+    for repo in [ROOT,LIB,*(LIB/p for p in spec['commonlibf4']['submodules'])]:
+        names=subprocess.check_output(['git','ls-files','-z'],cwd=repo).decode().split(chr(0))
+        for name in filter(None,names):
+            file=repo/name
+            if file.is_dir():continue
+            if file.is_symlink() or file.suffix.lower() in ('.dll','.bin','.exe','.pdb','.nif','.dxbc','.ssf','.ba2','.log','.jsonl'):
+                raise ValueError(name)
+            key=file.relative_to(ROOT).as_posix()
+            sources[key]=file.read_bytes()
+            if repo!=ROOT:hashes[key]=sha(sources[key])
+    data=spdlog.read_bytes()
+    if sha(data)!=spec['build']['spdlog_zip_sha256']:raise ValueError('spdlog source mismatch')
+    sources['third-party/spdlog-v1.16.0.zip']=data
+    sources['dependency-files.json']=json.dumps(dict(pins=spec['commonlibf4'],hashes=hashes),indent=2).encode()
+    sources['revision.txt']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT)
+    return sources

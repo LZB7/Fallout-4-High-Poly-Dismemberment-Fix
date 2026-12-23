@@ -1,11 +1,13 @@
 #pragma once
-// Interception sites for OG 1.10.163, NG 1.10.980/984 and AE 1.11.137-240.
+#include "RuntimeProfiles.h"
+// Family patterns are necessary but insufficient. Only individually pinned builds may install.
 // Pure C++: shared by the plugin (live process memory) and tests/SiteTests.cpp
 // (mapped reference EXEs plus Address Library bins). Addresses come from
 // Address Library IDs; every hook site, call target, RIP-relative global and
 // engine layout constant the correction relies on is verified before any write.
 // A build whose code differs anywhere in these windows fails closed.
 #include <array>
+#include <istream>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -36,6 +38,31 @@ inline constexpr std::array<Ids, 2> ids{ {
 } };
 
 using Addresses = std::array<std::uintptr_t, FieldCount>;
+
+inline bool readIds(std::istream& in,std::streamoff size,Layout layout,std::uintptr_t base,Addresses& out)
+{
+ std::uint64_t count{};
+ if(!in.read(reinterpret_cast<char*>(&count),8) || count==0 || count>4000000 ||
+    size!=static_cast<std::streamoff>(8+16*count))return false;
+ Addresses found{};
+ for(unsigned f=0;f<FieldCount;++f){
+  const auto id=ids[static_cast<unsigned>(layout)][f];
+  std::uint64_t first=0,last=count;
+  while(first<last){
+   const auto mid=(first+last)/2;
+   std::uint64_t row[2]{};
+   in.seekg(8+mid*16);
+   if(!in.read(reinterpret_cast<char*>(row),16))return false;
+   if(row[0]==id){
+    if(!row[1] || row[1]>UINTPTR_MAX-base)return false;
+    found[f]=base+row[1];break;
+   }
+   if(row[0]<id)first=mid+1;else last=mid;
+  }
+  if(!found[f])return false;
+ }
+ out=found;return true;
+}
 
 struct Offsets
 {
@@ -284,5 +311,32 @@ const char* verify(Layout layout, const Addresses& a, Read&& read)
 		if (!read(h.callerReturn - 3, call.data(), 3) || call != std::array<std::uint8_t, 3>{ 0xFF, 0x50, 0x10 }) return "Caller return is not after the technique vcall";
 	}
 	return nullptr;
+}
+template<class Read>
+const char* verifyProfile(const release::Profile& p, std::uintptr_t base, const Addresses& a, Read&& read)
+{
+ const auto layout=p.runtime==release::profile163.runtime ? Layout::OG : Layout::NGAE;
+ std::uint32_t pe{},signature{},size{};
+ std::uint16_t machine{},magic{};
+ if(!base || base>UINTPTR_MAX-p.imageSize ||
+    !read(base+0x3c,&pe,4) || pe>0x1000 || !read(base+pe,&signature,4) || signature!=0x4550 ||
+    !read(base+pe+4,&machine,2) || machine!=0x8664 ||
+    !read(base+pe+24,&magic,2) || magic!=0x20b ||
+    !read(base+pe+80,&size,4) || size!=p.imageSize)return "unexpected executable image";
+ for(auto v:a)if(v<base || v-base>=size)return "address outside image";
+ const auto h=hooks(layout,a);
+ if(h.shapeSite!=base+p.shape.site || a[PerShape]!=base+p.shape.target ||
+    h.uploadSite!=base+p.upload.site || a[SetComputeConstants]!=base+p.upload.target ||
+    h.tailSite!=base+p.tail || a[RunComputeShader]!=base+p.run ||
+    a[Renderer]!=base+p.renderer || a[TlsIndex]!=base+p.tlsIndex ||
+    h.callerReturn!=base+p.callerReturn || a[SegmentGetter]!=base+p.getter)return "profile address mismatch";
+ if(auto error=verify(layout,a,read))return error;
+ std::array<std::uint8_t,4096> bytes{};
+ for(unsigned i=0;i<p.count;++i){
+  const auto& c=p.contracts[i];
+  if(c.size>bytes.size() || c.rva>size-c.size || !read(base+c.rva,bytes.data(),c.size) ||
+     fnv1a(bytes.data(),c.size)!=c.hash)return c.name;
+ }
+ return nullptr;
 }
 }  // namespace hpdf::sites
