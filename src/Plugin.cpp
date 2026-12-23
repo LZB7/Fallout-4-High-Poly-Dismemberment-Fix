@@ -56,7 +56,10 @@ namespace hpdf
 			return ReadMemory(stub, jmp.data(), jmp.size()) && jmp == expected && ReadMemory(stub + 6, &target, sizeof(target)) && target == hook;
 		}
 
-		bool patch(sites::Layout layout, const sites::Addresses& a, REL::Trampoline& trampoline)
+		// Commit all three redirects together. The trampoline can be shared
+        // with other plugins, so restore only our five-byte sites on failure.
+        // Forwarding targets are initialized first and activation comes last.
+        bool patch(sites::Layout layout, const sites::Addresses& a, REL::Trampoline& trampoline)
 		{
 			const auto h = sites::hooks(layout, a);
 			ConfigureRuntime({ a[sites::PerShape], a[sites::SetComputeConstants], a[sites::RunComputeShader], a[sites::Renderer], h.callerReturn, a[sites::TlsIndex], a[sites::SegmentGetter] });

@@ -74,6 +74,10 @@ inline bool transform(const std::vector<unsigned char>& native,std::vector<unsig
   pos+=len;
  }
  if(!found||word(native,code+40*4)!=0x02000068||word(native,code+41*4)!=73)return false;
+ // Insert after the native high-half extraction, before range-end math.
+ // r12.w selects the record. Reuse its low start bits in r13.w and OR
+ // bits 16..17 from the sideband. r73 is one extra temporary. The verified
+ // insertion point is in DWORDs relative to the SHEX program, not file bytes.
  // r73.x = ((cb0[8].w >> (2*r12.w)) & 3) << 16; r13.w |= r73.x.
  // Insert immediately after the sole range-start unpack, before end calculation.
  constexpr std::array<std::uint32_t,36> patch{

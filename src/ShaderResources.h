@@ -11,6 +11,12 @@ inline bool bufferDesc(ID3D11View* v,ID3D11Device* d,D3D11_BUFFER_DESC& desc) {
  if(FAILED(r.p->QueryInterface(__uuidof(ID3D11Buffer),reinterpret_cast<void**>(b.put()))))return false;
  b.p->GetDesc(&desc);return true;
 }
+// Slots 0..1 are read-only t0/t1, slots 2..9 are writable u0..u7.
+// Inputs may be distinct windows in a shared pool. A buffer's total size
+// cannot prove its view covers the requested bytes. Validate each window,
+// device and format, and reject writable aliases before substitution.
+// u0 carries a 112-byte structured result. Other output capacities below
+// follow the engine allocation contract, in bytes per selected index entry.
 inline bool bindings(ID3D11DeviceContext* ctx,ID3D11Device* device,
  const diag::Context& c,const std::array<std::uint32_t,84>& w,BindingTelemetry* report=nullptr) {
  BindingTelemetry local{};auto& t=report?*report:local;

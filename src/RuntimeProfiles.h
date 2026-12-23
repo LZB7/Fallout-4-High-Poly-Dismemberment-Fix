@@ -1,6 +1,11 @@
 #pragma once
 #include <cstdint>
 namespace release {
+// RVAs are relative to the loaded module. Each hash covers one reviewed
+// code window including relative operands, so even equivalent AE routines
+// need separate fingerprints. These are compatibility checks, not security
+// digests. verify_profiles.py checks whole private reference SHA-256 offline.
+// Sites.h independently checks live bytes, decoded targets and ID mappings.
 struct Contract {const char* name;std::uint32_t rva,size;std::uint64_t hash;};
 struct Call {std::uint32_t site,target;};
 struct Profile {std::uint32_t runtime,imageSize,tlsIndex,renderer,callerReturn,tail,run,getter,minF4se;const char* name;const Contract* contracts;unsigned count;Call shape,upload;};

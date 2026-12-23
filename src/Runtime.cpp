@@ -215,7 +215,10 @@ namespace hpdf
 				reason = "unexpected technique";
 				return nullptr;
 			}
-			auto n = field<std::uint32_t>(wp, 0x10);
+			// The creation contract retains bytecode inline at +0x88, with
+            // length at +0x10. The renderer consumes the shader pointer at +8.
+            // Never treat a matching wrapper or technique as program identity.
+            auto n = field<std::uint32_t>(wp, 0x10);
 			if (n < 44 || n > 4 * 1024 * 1024) {
 				reason = "selected shader bytecode size outside bounded DXBC inspection";
 				return nullptr;
@@ -245,7 +248,9 @@ namespace hpdf
 				return nullptr;
 			}
 			auto tls = field<std::uintptr_t>(static_cast<std::uintptr_t>(__readgsqword(0x58)), 8ull * tlsIndex);
-			auto ctx = field<ID3D11DeviceContext*>(tls, 0xb18);
+			// SetComputeConstants and RunComputeShader must agree on this
+            // thread's immediate context (+B18), state (+B20) and CB0 (+1B40).
+            auto ctx = field<ID3D11DeviceContext*>(tls, 0xb18);
 			auto state = field<std::uintptr_t>(tls, 0xb20);
 			auto constantBuffer = field<ID3D11Buffer*>(state, 0x1b40);
 			auto nativeShader = field<ID3D11ComputeShader*>(wp, 8);
@@ -309,7 +314,10 @@ namespace hpdf
 		}
 	}  // namespace
 
-	std::int32_t ShapeHook(void* closure, void* slot)
+	// DoCut passes a closure (state at +0x18) and a pointer to the shape slot.
+    // Scope is synchronous and thread-local. A nested shape must never reuse
+    // its parent's ranges, even when the nesting guard declines correction.
+    std::int32_t ShapeHook(void* closure, void* slot)
 	{
 		if (nesting >= 8) {
 			auto previous = computeScope;
@@ -340,7 +348,9 @@ namespace hpdf
 		return originalShape(closure, slot);
 	}
 
-	void UploadHook(void* renderer, const void* payload, std::uint32_t size)
+	// Observe the 21 float4-sized registers and forward the original upload.
+    // If the later dispatch fails a check, native constants are already bound.
+    void UploadHook(void* renderer, const void* payload, std::uint32_t size)
 	{
 		const auto error = GetLastError();
 		if (computeScope) {
@@ -365,7 +375,9 @@ namespace hpdf
 		SetLastError(entryError);
 		originalRun(renderer, &selected, x, y, z);
 		const auto result = GetLastError();
-		// A getter after Dispatch observes current state only. Never resubmit.
+		// OG testers saw null here despite a correct cut. CSGetShader reports
+        // current state, not the shader used by Dispatch. Verbose evidence
+        // only: resubmitting would write the same output buffers twice.
 		if (verbose) {
 			correction::Com<ID3D11ComputeShader> bound;
 			context->CSGetShader(bound.put(), nullptr, nullptr);
@@ -379,7 +391,10 @@ namespace hpdf
 		return result;
 	}
 
-	void RunHook(void* renderer, void* wrapper, std::uint32_t x, std::uint32_t y, std::uint32_t z)
+	// The shared technique tail is a jump. Preserve the x64 fifth argument z
+    // and require the exact return site, renderer and 1x1x1 job before using
+    // the captured plan. Select one dispatch only, including on fallback.
+    void RunHook(void* renderer, void* wrapper, std::uint32_t x, std::uint32_t y, std::uint32_t z)
 	{
 		const auto entryError = GetLastError();
 		struct ErrorGuard

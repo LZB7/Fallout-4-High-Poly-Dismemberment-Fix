@@ -12,6 +12,12 @@ struct Plan {
 inline std::uint32_t reconstruct(std::uint32_t packed,std::uint32_t sideband,unsigned i) {
  return (packed>>16)|(((sideband>>(2*i))&3u)<<16);
 }
+// Native records pack a start (high 16) and triangle count (low 16).
+// A start counts index-buffer entries, not triangles or distinct vertices.
+// Each triangle consumes three entries. Packing entry 65538 as 2 sends
+// an otherwise correct cut into unrelated earlier triangles (often torso).
+// The original count, flags and geometry stay untouched. Only missing
+// start bits can be supplied, never larger counts or wider vertex IDs.
 inline Plan prepare(Mode mode,const diag::Context& c,const std::array<std::uint32_t,84>& w) {
  Plan p{};p.words=w;
  if(mode==Mode::Off)return p;
@@ -33,12 +39,17 @@ inline Plan prepare(Mode mode,const diag::Context& c,const std::array<std::uint3
    return reject("packed record differs from source");
   // Preserve all three native flag words, including disabled/empty records.
   for(unsigned f=1;f<=3;++f)if(w[36+4*i+f]>1)return reject("unknown record flag");
+  // A one-past-end empty row is legal but selects no data. Even a high
+  // source start must neither force substitution nor contribute bits.
   if(!r.triangles)continue;
   p.sideband|=((r.start>>16)&3u)<<(2*i);high|=r.start>65535;
  }
  if(mode==Mode::Zero&&high)return reject("zero-sideband test requires native-representable starts");
  p.eligible=true;p.substitute=high||mode==Mode::Zero;
  p.reason=p.substitute?"eligible; awaiting shader/resource validation":"native-representable operation";
+ // Word 35 is cb0[8].w, unused by the pinned program, immediately before
+ // the 12 four-word records. Two bits per record use 24 bits total.
+ // Only the corrected path uploads this private copy. Zero is a replay mode.
  p.words[35]=mode==Mode::Zero?0:p.sideband;
  return p;
 }

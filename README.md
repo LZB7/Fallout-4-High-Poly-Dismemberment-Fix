@@ -1,6 +1,6 @@
 # Fallout 4 High-Poly Dismemberment Fix
 
-Unified CommonLibF4 release candidate based on [asdasdduck's PR #1](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/pull/1) with [srchnfnd's empty-row fix and OG observations](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/issues/2). Original LZB7 code remains open-source software licensed under MIT. Combined binaries carry additional GPL obligations. See [distribution terms](docs/LICENSING.md).
+Unified CommonLibF4 release based on [asdasdduck's PR #1](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/pull/1) with [srchnfnd's empty-row fix and OG observations](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/issues/2). Original LZB7 code remains open-source software licensed under MIT. Combined binaries carry additional GPL obligations. See [distribution terms](docs/LICENSING.md).
 
 A small Windows x64 F4SE plugin that corrects truncated mesh-range starts in Fallout 4's dismemberment compute pipeline. Meshes still need valid segments, cut offsets and SSF definitions. The plugin does not edit assets, split meshes, reorder triangles or redistribute Bethesda shaders.
 
@@ -12,18 +12,20 @@ A small Windows x64 F4SE plugin that corrects truncated mesh-range starts in Fal
 | NG 1.10.980 | n/a | Disabled | Disabled | No verified image and ID table pair |
 | NG 1.10.984 | n/a | Disabled | Disabled | No verified image and ID table pair |
 | AE 1.11.221 | 0.7.8 | Enabled | Enabled | Reference EXE and Address Library tested, no gameplay claim |
-| AE 1.11.240 | 0.7.9 | Enabled | Enabled | Maintainer tested both standalone maintenance builds. Unified candidate awaits gameplay confirmation |
+| AE 1.11.240 | 0.7.9 | Enabled | Enabled | Maintainer gameplay-tested unified 1.2.0 and both standalone maintenance builds |
 
-Use **1.2.0** for the focused test. Hold the experimental build from distribution while it adds no runtimes. Both candidates passed automated tests. Neither has a new gameplay result. The independent OG comparison covered the contributor port with the empty-row correction.
+**1.2.0** is the approved main release. The experimental configuration is for development only until additional runtimes qualify. The independent OG comparison covered the contributor port with the empty-row correction. Thanks to srchnfnd for identifying [issue #2](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/issues/2), supplying the outfit data and proposing the correction.
 
 Install the matching F4SE and Address Library for F4SE Plugins, plus the x64 Visual C++ runtime. Follow [installation and logging instructions](docs/Nexus-Primary.txt). Only one copy of the DLL should be installed. The [historical standalone branch](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/tree/legacy/ae-1.11.240) remains available under MIT without these new plugin dependencies.
 
 ## Build and verify
 
-Windows x64, VS 2022 C++ Build Tools with Windows SDK, Python 3, Git, PowerShell and xmake 3.1.2. Use a short path. Run from the repository root.
+Windows x64, VS 2022 C++ Build Tools with Windows SDK, Python 3, Git, PowerShell and xmake 3.1.2. Use a short path. Open PowerShell in a short parent directory. Put xmake and Python on PATH or pass -Python with the Python executable path. For an extracted corresponding source ZIP, skip Git setup and run both Build.ps1 commands from the extracted root.
 
 ```powershell
-git submodule update --init --recursive
+git clone --recursive https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix.git HPDF
+cd HPDF
+# For an existing checkout run git submodule update --init --recursive instead.
 ./Build.ps1 -Variant primary
 ./Build.ps1 -Variant experimental
 ```
@@ -31,6 +33,18 @@ git submodule update --init --recursive
 The wrapper verifies pinned checkouts and DLL metadata. Automatic installation is disabled. Outputs stay in build/primary and build/experimental. For full testing supply `-RunTests -ReferenceOG <decoded-163-memory-image> -Reference221 <221-exe> -ReferenceAE <240-exe> -AddressLibrary <bin-folder> -FixtureDirectory <private-replay-folder>`. Keep the six private fixtures (native.dxbc, indices.bin, vertices.bin, arm-constants.bin, thigh-constants.bin, right-thigh-constants.bin) out of source distributions. Tests exercise mapped images, rollback, mock dispatch and D3D11 WARP. WARP uses a known program and cannot establish any runtime's live shader identity.
 
 For packaging from a clean Git checkout, run `python scripts/package.py --destination dist --spdlog <spdlog-v1.16.0.zip>` with `--experimental` for 1.2.1-experimental. Use the original upstream ZIP whose digest is in dependencies.json. Keep each binary with its source. Use the recursive Git checkout for development. The source snapshot includes the checked out trees, their hash inventory and the exact spdlog input. Extract to a short path and run Build.ps1. The xmake package manager may need network access.
+
+## Developer map
+
+| Files | Responsibility |
+|---|---|
+| src/Plugin.cpp, src/commonlibf4-plugin.cpp.in | F4SE metadata, loader gates, Address Library resolution, verified three-site install and rollback |
+| src/RuntimeProfiles.h, src/Sites.h | Per-build evidence and shared instruction, target and layout checks |
+| src/Runtime.cpp, src/Runtime.h | Synchronous scope, native forwarding, D3D11 selection and bounded logging |
+| src/Correction.h, src/ShaderTransform.h | Packed range plan and complete-program validation before restoring high start bits |
+| src/ShaderResources.h, src/BindingTelemetry.h | View windows, buffer capacity, alias and device checks |
+| tests/SiteTests.cpp, tests/ProductionHarness.cpp, tests/TestHooks.cpp | Private mapped references, negative mutations and real trampoline with synthetic callbacks |
+| tests/CorrectionTests.cpp, tests/ShaderReplay.h, tests/ShaderIdentityTests.cpp | Empty rows, output comparisons and malformed shader rejection |
 
 ## Implementation
 

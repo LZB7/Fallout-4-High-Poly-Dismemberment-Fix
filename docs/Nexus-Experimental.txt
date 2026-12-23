@@ -30,8 +30,8 @@ fix. It does not widen triangle counts or generated vertex IDs.
 
 Automated validation covers all three enabled profiles and WARP replay.
 The maintainer tested the standalone maintenance builds on 1.11.240.
-srchnfnd tested modified PR code on OG. These candidates await gameplay
-confirmation. There is no gameplay claim for 1.11.221.
+srchnfnd tested modified PR code on OG. The maintainer also confirmed unified
+1.2.0 on 1.11.240. There is no gameplay claim for 1.11.221.
 
 CommonLibF4 port by asdasdduck. Empty-row report, example, proposed fix
 and independent OG testing by srchnfnd. See NOTICE.txt for license terms
