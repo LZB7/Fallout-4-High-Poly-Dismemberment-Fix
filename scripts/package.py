@@ -19,7 +19,7 @@ def main():
     parser.add_argument('--spdlog',type=Path,required=True)
     args=parser.parse_args()
     variant='experimental' if args.experimental else 'primary'
-    version='1.2.1-experimental-HOLD-NG-disabled' if args.experimental else '1.2.0'
+    version='1.2.2-experimental-NG' if args.experimental else '1.2.0'
     dll=ROOT/'build'/variant/'HighPolyDismembermentFix.dll'
     verify(dll,args.experimental)
     sources=collect(args.spdlog)

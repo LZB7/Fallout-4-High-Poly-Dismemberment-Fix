@@ -2,8 +2,8 @@ set_xmakever("3.0.0")
 
 includes("lib/commonlibf4")
 
--- Primary 1.2.0; experimental 1.2.1 so the two DLLs are distinguishable.
-local version = has_config("experimental") and "1.2.1" or "1.2.0"
+-- Primary 1.2.0; experimental 1.2.2 so the two DLLs are distinguishable.
+local version = has_config("experimental") and "1.2.2" or "1.2.0"
 
 set_project("HighPolyDismembermentFix")
 set_version(version)
@@ -61,6 +61,7 @@ end)
 target("SiteTests", function()
     set_kind("binary")
     set_default(false)
+    add_options("experimental")
     add_files("tests/SiteTests.cpp")
 end)
 

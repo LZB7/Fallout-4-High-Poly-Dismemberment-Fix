@@ -1,6 +1,6 @@
 #include <F4SE/F4SE.h>
 
-// No NG metadata until its own profile is verified. OG uses Query.
+// OG uses Query. NG metadata only permits startup inspection.
 F4SE_PLUGIN_VERSION = []() noexcept {
     F4SE::PluginVersionData v{};
     v.PluginVersion({ ${COMMONLIB_PLUGIN_VERSION_MAJOR}, ${COMMONLIB_PLUGIN_VERSION_MINOR}, ${COMMONLIB_PLUGIN_VERSION_PATCH}, 0 });
@@ -8,7 +8,13 @@ F4SE_PLUGIN_VERSION = []() noexcept {
     v.AuthorName("${COMMONLIB_PLUGIN_AUTHOR}");
     v.UsesAddressLibraryAE(true);
     v.IsLayoutDependentAE(true);
+#ifdef HPDF_EXPERIMENTAL
+    v.UsesAddressLibraryNG(true);
+    v.IsLayoutDependentNG(true);
+    v.CompatibleVersions({ {1,10,980,0}, {1,10,984,0}, {1,11,221,0}, {1,11,240,0} });
+#else
     v.CompatibleVersions({ {1,11,221,0}, {1,11,240,0} });
+#endif
     v.MinimumRequiredXSEVersion({0,6,23,0});
     return v;
 }();

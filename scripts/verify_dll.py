@@ -8,10 +8,11 @@ def verify(path, experimental=False):
     data=path.read_bytes();pe=PE(data);assert pe.machine==0x8664
     exports=pe.exports();assert set(exports)=={'F4SEPlugin_Query','F4SEPlugin_Load','F4SEPlugin_Version'}
     m=pe.offset(exports['F4SEPlugin_Version'])
-    assert struct.unpack_from('<II',data,m)==(1,0x01020010 if experimental else 0x01020000)
+    assert struct.unpack_from('<II',data,m)==(1,0x01020020 if experimental else 0x01020000)
     assert data[m+8:m+264].split(b'\0')[0]==b'HighPolyDismembermentFix'
-    assert struct.unpack_from('<II',data,m+0x208)==(4,4)
-    expected=(0x010b0dd0,0x010b0f00)+(0,)*14
+    assert struct.unpack_from('<II',data,m+0x208)==((6,6) if experimental else (4,4))
+    ng=[(0x010a3d40,0x70010),(0x010a3d80,0x70020)]
+    expected=((0x010a3d40,0x010a3d80) if experimental else ())+ (0x010b0dd0,0x010b0f00)+(0,)*(12 if experimental else 14)
     assert struct.unpack_from('<16I',data,m+0x210)==expected
     assert struct.unpack_from('<I',data,m+0x250)[0]==0x60170
     assert not any(data[m+0x254:m+0x45c])
@@ -29,14 +30,14 @@ def verify(path, experimental=False):
     query.restype=ctypes.c_bool
     info=Info()
     assert not load(None) and not query(None,None)
-    for runtime,se in [(0x010a0a30,0x60170),(0x010b0dd0,0x70080),(0x010b0f00,0x70090)]:
+    for runtime,se in [(0x010a0a30,0x60170),(0x010b0dd0,0x70080),(0x010b0f00,0x70090)]+(ng if experimental else []):
         api=Interface(se,runtime,0,0,None,None)
         assert query(ctypes.byref(api),ctypes.byref(info))
         assert info.info==1 and info.name==b'HighPolyDismembermentFix' and info.version==pe.u32(exports['F4SEPlugin_Version']+4)
         api.f4se-=1
         assert not query(ctypes.byref(api),ctypes.byref(info)) and not load(ctypes.byref(api))
     # Callback placeholders must never be reached on an unsupported version.
-    for runtime in [0,0x010a0a40,0x010a3d40,0x010a3d80,0x010b0f10]:
+    for runtime in [0,0x010a0a40,0x010a3d50,0x010a3d90,0x010b0f10]+([] if experimental else [r for r,_ in ng]):
         unsupported=Interface(0x70090,runtime,0,0,1,1)
         assert not query(ctypes.byref(unsupported),ctypes.byref(info))
         assert not load(ctypes.byref(unsupported))

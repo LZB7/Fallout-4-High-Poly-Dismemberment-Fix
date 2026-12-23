@@ -6,15 +6,15 @@ A small Windows x64 F4SE plugin that corrects truncated mesh-range starts in Fal
 
 ## Compatibility
 
-| Fallout 4 | Minimum matching F4SE | 1.2.0 main | 1.2.1-experimental | Evidence |
+| Fallout 4 | Minimum matching F4SE | 1.2.0 main | 1.2.2-experimental | Evidence |
 |---|---|---|---|---|
 | OG 1.10.163 | 0.6.23 | Enabled | Enabled | Decoded image tested. srchnfnd saw a clean sleeve and cap on modified PR code |
-| NG 1.10.980 | n/a | Disabled | Disabled | No verified image and ID table pair |
-| NG 1.10.984 | n/a | Disabled | Disabled | No verified image and ID table pair |
+| NG 1.10.980 | 0.7.1 | Disabled | Live checks only | No NG execution or gameplay evidence |
+| NG 1.10.984 | 0.7.2 | Disabled | Live checks only | No NG execution or gameplay evidence |
 | AE 1.11.221 | 0.7.8 | Enabled | Enabled | Reference EXE and Address Library tested, no gameplay claim |
 | AE 1.11.240 | 0.7.9 | Enabled | Enabled | Maintainer gameplay-tested unified 1.2.0 and both standalone maintenance builds |
 
-**1.2.0** is the approved main release. The experimental configuration is for development only until additional runtimes qualify. The independent OG comparison covered the contributor port with the empty-row correction. Thanks to srchnfnd for identifying [issue #2](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/issues/2), supplying the outfit data and proposing the correction.
+**1.2.0** is the approved main release. **1.2.2-experimental** is for [NG community testing](docs/Nexus-Experimental.txt). It can decline installation or fall back to native behavior. Crashes remain possible. A loader match alone does not establish compatibility. See [live checks and provenance](docs/NG.md). The independent OG comparison covered the contributor port with the empty-row correction. Thanks to srchnfnd for identifying [issue #2](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/issues/2), supplying the outfit data and proposing the correction.
 
 Install the matching F4SE and Address Library for F4SE Plugins, plus the x64 Visual C++ runtime. Follow [installation and logging instructions](docs/Nexus-Primary.txt). Only one copy of the DLL should be installed. The [historical standalone branch](https://github.com/LZB7/Fallout-4-High-Poly-Dismemberment-Fix/tree/legacy/ae-1.11.240) remains available under MIT without these new plugin dependencies.
 
@@ -32,7 +32,7 @@ cd HPDF
 
 The wrapper verifies pinned checkouts and DLL metadata. Automatic installation is disabled. Outputs stay in build/primary and build/experimental. For full testing supply `-RunTests -ReferenceOG <decoded-163-memory-image> -Reference221 <221-exe> -ReferenceAE <240-exe> -AddressLibrary <bin-folder> -FixtureDirectory <private-replay-folder>`. Keep the six private fixtures (native.dxbc, indices.bin, vertices.bin, arm-constants.bin, thigh-constants.bin, right-thigh-constants.bin) out of source distributions. Tests exercise mapped images, rollback, mock dispatch and D3D11 WARP. WARP uses a known program and cannot establish any runtime's live shader identity.
 
-For packaging from a clean Git checkout, run `python scripts/package.py --destination dist --spdlog <spdlog-v1.16.0.zip>` with `--experimental` for 1.2.1-experimental. Use the original upstream ZIP whose digest is in dependencies.json. Keep each binary with its source. Use the recursive Git checkout for development. The source snapshot includes the checked out trees, their hash inventory and the exact spdlog input. Extract to a short path and run Build.ps1. The xmake package manager may need network access.
+For packaging from a clean Git checkout, run `python scripts/package.py --destination dist --spdlog <spdlog-v1.16.0.zip>` with `--experimental` for 1.2.2-experimental. Use the original upstream ZIP whose digest is in dependencies.json. Keep each binary with its source. Use the recursive Git checkout for development. The source snapshot includes the checked out trees, their hash inventory and the exact spdlog input. Extract to a short path and run Build.ps1. The xmake package manager may need network access.
 
 ## Developer map
 
@@ -58,7 +58,7 @@ Both builds recognize the exact validated shader hash and accept checksum-valid 
 
 ## Project status and licensing
 
-The experimental build flag only selects reviewed additional profiles and labeling. To add a runtime, establish its exact sites, helper and allocation windows and minimum loader. Add the profile to enabledProfiles under HPDF_EXPERIMENTAL, synchronize src/commonlibf4-plugin.cpp.in and the verifier, and replace its negative tests with reference, mutation and loader tests. Promote it by moving the reviewed profile and metadata to the shared set. No INI override exists.
+The experimental build flag includes live NG admission and optional verbose evidence. To add a runtime, establish its exact sites, helper and allocation windows and minimum loader. Keep exact image profiles in enabledProfiles and conditional profiles in live(). Synchronize src/commonlibf4-plugin.cpp.in and the verifier and cover acceptance and rejection with reference, mutation and loader tests. Promote it by moving the reviewed profile and metadata to the shared set. No INI override exists.
 
 The fix supports up to 12 records, 18-bit aligned start indices and 16-bit triangle counts within the original buffer. It cannot repair missing segmentation, wrong shape-to-SSF matches or invalid cut data. No replacement SSF is required by the plugin.
 

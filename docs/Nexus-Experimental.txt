@@ -1,38 +1,42 @@
-Fallout 4 High-Poly Dismemberment Fix 1.2.1-experimental
-HOLD for internal review only. No NG support or added runtimes yet.
+Fallout 4 High-Poly Dismemberment Fix 1.2.2-experimental
+NG COMMUNITY TEST BUILD
 
-Corrects truncated high-poly dismemberment ranges and accepts valid empty
-subsegments. One CommonLibF4 plugin now covers three exact runtime profiles.
+The NG profiles have not run on real NG installations here. Crashes,
+failure to initialize and uncorrected dismemberment are possible.
+Back up your previous DLL and INI outside the game, or keep your previous
+mod manager profile. Use a disposable save for testing.
 
-Requirements
-  Fallout 4 1.10.163 / F4SE 0.6.23 / version-1-10-163-0.bin
-  Fallout 4 1.11.221 / F4SE 0.7.8  / version-1-11-221-0.bin
-  Fallout 4 1.11.240 / F4SE 0.7.9  / version-1-11-240-0.bin
-  NG 1.10.980 and 1.10.984 are disabled in both builds.
+Install only one build. Use the matching F4SE and Address Library for
+F4SE Plugins and an x64 Visual C++ runtime compatible with VS 2022.
+  NG 1.10.980 / F4SE 0.7.1 / version-1-10-980-0.bin
+  NG 1.10.984 / F4SE 0.7.2 or matching 0.7.3 / version-1-10-984-0.bin
+  OG 1.10.163 / F4SE 0.6.23 / version-1-10-163-0.bin
+  AE 1.11.221 / F4SE 0.7.8 / version-1-11-221-0.bin
+  AE 1.11.240 / F4SE 0.7.9 / version-1-11-240-0.bin
 
-Install matching F4SE and Address Library for F4SE Plugins plus the
-Microsoft Visual C++ x64 runtime (VS 2022 or compatible newer version).
-Remove older listeners and other versions of this fix. Use Data as the
-mod manager data root or merge Data into the game directory. Confirm the
-DLL, INI and matching Address Library BIN are in Data/F4SE/Plugins.
-Start through F4SE. Uninstall by removing this DLL and INI only.
+Disable old listeners and all other versions of the fix. Use Data as the
+mod manager data root or merge Data into the game folder. The DLL, its
+INI and the matching BIN should be under Data/F4SE/Plugins.
 
-Enabled=1 and Verbose=0 are the defaults. To troubleshoot set Verbose=1
-and restart. Look in Documents/My Games/<game>/F4SE for
-HighPolyDismembermentFix.log. Check the F4SE log if the plugin never loads.
-Look for the version, runtime and three installed hooks. A supported high
-start should log corrected shader readiness. Failed checks retain native
-processing, which can still show the original high-poly bug.
+1. In HighPolyDismembermentFix.ini leave Enabled=1 and set Verbose=1.
+2. Start through F4SE. Inspect Documents/My Games/<game>/F4SE/
+   HighPolyDismembermentFix.log. If absent, inspect f4se.log for a loader
+   rejection or missing dependencies. Never bypass a failed check.
+3. If the log reports three installed hooks, try a known high-start cut
+   with valid segments, cut offsets and matching SSF. Check for the
+   accepted shader hash and corrected dispatch line. A small native cut
+   may not need a correction. Report the visible result separately.
+4. Share the runtime, F4SE and Address Library versions, relevant log
+   lines including the first rejection, body/outfit and other renderer
+   plugins. Redact personal paths. No executable or shader archive needed.
+   Return Verbose to 0 after testing.
 
-Requires valid segmentation, cut offsets and matching SSF definitions.
-No custom SSF, polygon reduction or triangle reordering is required by the
-fix. It does not widen triangle counts or generated vertex IDs.
+To roll back, exit the game and disable this mod or remove only
+HighPolyDismembermentFix.dll and HighPolyDismembermentFix.ini. Restore the
+previous matching pair or profile. Keep shared dependencies installed.
+The main 1.2.0 build does not support NG.
 
-Automated validation covers all three enabled profiles and WARP replay.
-The maintainer tested the standalone maintenance builds on 1.11.240.
-srchnfnd tested modified PR code on OG. The maintainer also confirmed unified
-1.2.0 on 1.11.240. There is no gameplay claim for 1.11.221.
-
-CommonLibF4 port by asdasdduck. Empty-row report, example, proposed fix
-and independent OG testing by srchnfnd. See NOTICE.txt for license terms
-and the matching source archive.
+The maintainer confirmed main 1.2.0 on AE 1.11.240. srchnfnd tested the
+modified contributor port on OG and proposed the empty-row fix. AE 221
+has automated evidence only. Thanks to asdasdduck for the CommonLibF4 port.
+See NOTICE.txt for licensing and the corresponding source download.

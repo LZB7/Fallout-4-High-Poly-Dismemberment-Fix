@@ -216,9 +216,9 @@ namespace hpdf
 				return nullptr;
 			}
 			// The creation contract retains bytecode inline at +0x88, with
-            // length at +0x10. The renderer consumes the shader pointer at +8.
-            // Never treat a matching wrapper or technique as program identity.
-            auto n = field<std::uint32_t>(wp, 0x10);
+			// length at +0x10. The renderer consumes the shader pointer at +8.
+			// Never treat a matching wrapper or technique as program identity.
+			auto n = field<std::uint32_t>(wp, 0x10);
 			if (n < 44 || n > 4 * 1024 * 1024) {
 				reason = "selected shader bytecode size outside bounded DXBC inspection";
 				return nullptr;
@@ -249,8 +249,8 @@ namespace hpdf
 			}
 			auto tls = field<std::uintptr_t>(static_cast<std::uintptr_t>(__readgsqword(0x58)), 8ull * tlsIndex);
 			// SetComputeConstants and RunComputeShader must agree on this
-            // thread's immediate context (+B18), state (+B20) and CB0 (+1B40).
-            auto ctx = field<ID3D11DeviceContext*>(tls, 0xb18);
+			// thread's immediate context (+B18), state (+B20) and CB0 (+1B40).
+			auto ctx = field<ID3D11DeviceContext*>(tls, 0xb18);
 			auto state = field<std::uintptr_t>(tls, 0xb20);
 			auto constantBuffer = field<ID3D11Buffer*>(state, 0x1b40);
 			auto nativeShader = field<ID3D11ComputeShader*>(wp, 8);
@@ -315,9 +315,9 @@ namespace hpdf
 	}  // namespace
 
 	// DoCut passes a closure (state at +0x18) and a pointer to the shape slot.
-    // Scope is synchronous and thread-local. A nested shape must never reuse
-    // its parent's ranges, even when the nesting guard declines correction.
-    std::int32_t ShapeHook(void* closure, void* slot)
+	// Scope is synchronous and thread-local. A nested shape must never reuse
+	// its parent's ranges, even when the nesting guard declines correction.
+	std::int32_t ShapeHook(void* closure, void* slot)
 	{
 		if (nesting >= 8) {
 			auto previous = computeScope;
@@ -349,8 +349,8 @@ namespace hpdf
 	}
 
 	// Observe the 21 float4-sized registers and forward the original upload.
-    // If the later dispatch fails a check, native constants are already bound.
-    void UploadHook(void* renderer, const void* payload, std::uint32_t size)
+	// If the later dispatch fails a check, native constants are already bound.
+	void UploadHook(void* renderer, const void* payload, std::uint32_t size)
 	{
 		const auto error = GetLastError();
 		if (computeScope) {
@@ -376,8 +376,8 @@ namespace hpdf
 		originalRun(renderer, &selected, x, y, z);
 		const auto result = GetLastError();
 		// OG testers saw null here despite a correct cut. CSGetShader reports
-        // current state, not the shader used by Dispatch. Verbose evidence
-        // only: resubmitting would write the same output buffers twice.
+		// current state, not the shader used by Dispatch. Verbose evidence
+		// only: resubmitting would write the same output buffers twice.
 		if (verbose) {
 			correction::Com<ID3D11ComputeShader> bound;
 			context->CSGetShader(bound.put(), nullptr, nullptr);
@@ -392,9 +392,9 @@ namespace hpdf
 	}
 
 	// The shared technique tail is a jump. Preserve the x64 fifth argument z
-    // and require the exact return site, renderer and 1x1x1 job before using
-    // the captured plan. Select one dispatch only, including on fallback.
-    void RunHook(void* renderer, void* wrapper, std::uint32_t x, std::uint32_t y, std::uint32_t z)
+	// and require the exact return site, renderer and 1x1x1 job before using
+	// the captured plan. Select one dispatch only, including on fallback.
+	void RunHook(void* renderer, void* wrapper, std::uint32_t x, std::uint32_t y, std::uint32_t z)
 	{
 		const auto entryError = GetLastError();
 		struct ErrorGuard
@@ -433,7 +433,18 @@ namespace hpdf
 		}
 		if (shader.p) {
 			log("Live DismemberCS validated; corrected shader ready", 1);
+#ifdef HPDF_EXPERIMENTAL
+			if (verbose) {
+				char detail[128]{};
+				std::snprintf(detail, sizeof(detail), "Accepted live DismemberCS SHA-256: %s", hash.c_str());
+				log(detail, 32);
+			}
+#endif
 			error.result = submitCorrected(renderer, scope, shader.p, context.p, x, y, z, entryError);
+#ifdef HPDF_EXPERIMENTAL
+			if (verbose)
+				log("Corrected dispatch submitted once", 64);
+#endif
 		} else {
 			char detail[256]{};
 			std::snprintf(detail, sizeof(detail), "Native fallback: %s; binding slot=%d", reason, telemetry.failedBinding);
@@ -458,14 +469,14 @@ namespace hpdf
 			settings.ready = false;
 			return settings;
 		}
-		wchar_t      path[32768]{};
-		auto         size = GetModuleFileNameW(module, path, 32768);
+		wchar_t path[32768]{};
+		auto    size = GetModuleFileNameW(module, path, 32768);
 		if (!size || size >= 32768) {
-            WriteLogLine("Cannot resolve plugin directory; no hooks installed");
-            settings.ready = false;
-            return settings;
-        }
-        std::wstring dir(path, size);
+			WriteLogLine("Cannot resolve plugin directory; no hooks installed");
+			settings.ready = false;
+			return settings;
+		}
+		std::wstring dir(path, size);
 		dir.resize(dir.find_last_of(L"\\/") + 1);
 		auto ini = dir + L"HighPolyDismembermentFix.ini";
 		settings.enabled = GetPrivateProfileIntW(L"General", L"Enabled", 1, ini.c_str()) != 0;

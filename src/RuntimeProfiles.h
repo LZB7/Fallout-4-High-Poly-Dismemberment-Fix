@@ -85,17 +85,28 @@ inline constexpr Contract contracts163[]={
 };
 // OG uses the decoded memory image. Sites.h additionally verifies the three segment getters.
 inline constexpr Profile profile163={0x10a0a30,0x6ce6000,0x67347b4,0x61e0900,0x2b47f6,0x28dcdef,0x1d100e0,0x1cd5890,0x60170,"1.10.163.0",contracts163,12,{0x2b13f7,0x2b4200},{0x2b46ee,0x1d11a40}};
-// Promote reviewed profiles by moving them into the common list. Keep
-// the plugin metadata and rejection tests synchronized with these lists.
-inline constexpr const Profile* enabledProfiles[]={
- &profile163,&profile221,&profile240,
+// A live-only entry grants permission to inspect the module. It is never
+// used as a source of addresses or as an exact executable profile.
 #ifdef HPDF_EXPERIMENTAL
- // No NG entry without an exact executable and matching ID contracts.
+struct LiveRuntime { std::uint32_t runtime,minF4se; const char* name; };
+inline constexpr LiveRuntime ng980{0x010a3d40,0x70010,"1.10.980.0"};
+inline constexpr LiveRuntime ng984{0x010a3d80,0x70020,"1.10.984.0"};
+inline constexpr const LiveRuntime* live(std::uint32_t r) {
+ if(r==ng980.runtime)return &ng980;
+ if(r==ng984.runtime)return &ng984;
+ return nullptr;
+}
 #endif
-};
+inline constexpr const Profile* enabledProfiles[]={&profile163,&profile221,&profile240};
 inline constexpr const Profile* select(std::uint32_t r) {
  for(auto p:enabledProfiles)if(r==p->runtime)return p;
  return nullptr;
 }
-static_assert(!select(0x010a3d40) && !select(0x010a3d80));
+#ifdef HPDF_EXPERIMENTAL
+inline constexpr bool accepts(std::uint32_t runtime,std::uint32_t se) {
+ if(auto p=select(runtime))return se>=p->minF4se;
+ if(auto p=live(runtime))return se>=p->minF4se;
+ return false;
+}
+#endif
 }
