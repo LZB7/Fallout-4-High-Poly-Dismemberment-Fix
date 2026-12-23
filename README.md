@@ -6,8 +6,8 @@ A small Windows x64 F4SE plugin that corrects truncated mesh-range starts in Fal
 
 | Configuration | Plugin version | Runtime / F4SE | Status |
 |---|---|---|---|
-| `primary` | 1.0.0 | 1.11.240 / 0.7.9 | Based on extensively user-tested correction; production cleanup regression-tested |
-| `experimental` | 1.0.1-experimental.1 | 1.11.221 / 0.7.8 and 1.11.240 / 0.7.9 | 221 statically validated, not gameplay-verified |
+| `primary` | 1.0.2 | 1.11.240 / 0.7.9 | Based on extensively user-tested correction; production cleanup regression-tested |
+| `experimental` | 1.0.3-experimental.1 | 1.11.221 / 0.7.8 and 1.11.240 / 0.7.9 | 221 statically validated, not gameplay-verified |
 
 Install only one variant: both produce `HighPolyDismembermentFix.dll`. See [primary installation instructions](docs/Nexus-Primary.txt) and [experimental instructions](docs/Nexus-Experimental.txt). Do not install the former development listener beside the release DLL.
 

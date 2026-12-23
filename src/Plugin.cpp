@@ -13,9 +13,9 @@ namespace {
 using namespace diag;
 constexpr char pluginName[]="HighPolyDismembermentFix";
 #ifdef HPDF_EXPERIMENTAL
-constexpr char versionLabel[]="1.0.1-experimental.1";
+constexpr char versionLabel[]="1.0.3-experimental.1";
 #else
-constexpr char versionLabel[]="1.0.0";
+constexpr char versionLabel[]="1.0.2";
 #endif
 std::uintptr_t base{};const release::Profile* profile{};HMODULE module{};
 bool enabled=true,verbose=false;std::atomic<bool> installed{};
@@ -246,9 +246,9 @@ static_assert(sizeof(F4SEPluginVersionData)==0x45c);
 extern "C" __declspec(dllexport) constinit F4SEPluginVersionData F4SEPlugin_Version=[]() constexpr {
  F4SEPluginVersionData v{};v.dataVersion=1;
 #ifdef HPDF_EXPERIMENTAL
- v.pluginVersion=MAKE_EXE_VERSION(1,0,1);v.compatibleVersions[0]=0x010b0dd0;v.compatibleVersions[1]=0x010b0f00;v.seVersionRequired=MAKE_EXE_VERSION(0,7,8);
+ v.pluginVersion=MAKE_EXE_VERSION(1,0,3);v.compatibleVersions[0]=0x010b0dd0;v.compatibleVersions[1]=0x010b0f00;v.seVersionRequired=MAKE_EXE_VERSION(0,7,8);
 #else
- v.pluginVersion=MAKE_EXE_VERSION(1,0,0);v.compatibleVersions[0]=0x010b0f00;v.seVersionRequired=MAKE_EXE_VERSION(0,7,9);
+ v.pluginVersion=MAKE_EXE_VERSION(1,0,2);v.compatibleVersions[0]=0x010b0f00;v.seVersionRequired=MAKE_EXE_VERSION(0,7,9);
 #endif
  constexpr char n[]="HighPolyDismembermentFix",a[]="High-Poly Dismemberment Fix contributors";
  for(unsigned i=0;i<sizeof(n);++i)v.name[i]=n[i];for(unsigned i=0;i<sizeof(a);++i)v.author[i]=a[i];

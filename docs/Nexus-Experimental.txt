@@ -1,4 +1,4 @@
-High-Poly Dismemberment Fix 1.0.1-experimental.1
+High-Poly Dismemberment Fix 1.0.3-experimental.1
 EXPERIMENTAL dual-runtime release
 
 Fallout 4 1.11.221 requires F4SE 0.7.8.
@@ -88,6 +88,10 @@ were reference material; no code from them is included.
 
 Release notes
 -------------
+1.0.3-experimental.1 accepts cleared or start-only empty rows without changing active
+range validation. Thanks to srchnfnd for issue #2, the example and proposed fix.
+Regression tested on the host and D3D11 WARP. No new AE gameplay test.
+
 1.0.1-experimental.1: Shared production source with independent 221/240 runtime
 profiles and correctly matched F4SE minima. Adds bounded complete-program
 container equivalence checks. No changed-instruction shader transformation

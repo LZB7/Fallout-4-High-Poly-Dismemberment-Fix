@@ -7,7 +7,7 @@ def verify(path, experimental=False):
     data=path.read_bytes();pe=PE(data);assert pe.machine==0x8664
     exports=pe.exports();assert set(exports)=={'F4SEPlugin_Load','F4SEPlugin_Version'}
     m=pe.offset(exports['F4SEPlugin_Version'])
-    assert struct.unpack_from('<II',data,m)==(1,0x01000010 if experimental else 0x01000000)
+    assert struct.unpack_from('<II',data,m)==(1,0x01000030 if experimental else 0x01000020)
     assert data[m+8:m+264].split(b'\0')[0]==b'HighPolyDismembermentFix'
     assert struct.unpack_from('<II',data,m+0x208)==(0,4)
     expected=((0x010b0dd0,0x010b0f00)+(0,)*14) if experimental else ((0x010b0f00,)+(0,)*15)
