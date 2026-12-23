@@ -1,23 +1,20 @@
 // F4SE entry point (CommonLibF4): resolves Address Library IDs, verifies every
 // interception contract in src/Sites.h and installs the three hooks.
-// Require an exact reviewed image profile in addition to Address Library IDs.
+// Exact OG/AE image profiles or experimental NG live contracts gate all writes.
 #include "F4SE/F4SE.h"
 #include "REX/W32/KERNEL32.h"
 #include <filesystem>
 #include <fstream>
-
 #include "Runtime.h"
 #include "Sites.h"
 #ifdef HPDF_EXPERIMENTAL
 #	include "NgLive.h"
 #endif
-
 #include <algorithm>
 #include <array>
 #include <cstring>
 #include <format>
 #include <span>
-
 namespace hpdf
 {
 	void WriteLogLine(const char* text) noexcept
