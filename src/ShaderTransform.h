@@ -30,14 +30,11 @@ inline std::uint32_t word(const std::vector<unsigned char>& b,std::size_t o) {
  std::uint32_t v{};if(o<=b.size()&&b.size()-o>=4)memcpy(&v,b.data()+o,4);return v;
 }
 inline void put(std::vector<unsigned char>& b,std::size_t o,std::uint32_t v){memcpy(b.data()+o,&v,4);}
-// Experimental container equivalence only: never infer compatibility from a
+// Container equivalence only: never infer compatibility from a
 // similar interface or a few opcodes. Reconstruct the exact known container
 // from identical full executable/signature chunks and require its known hash.
 inline bool normalizeNative(const std::vector<unsigned char>& b,std::vector<unsigned char>& out) {
  if(b.size()==89632&&sha256(b.data(),b.size())==nativeHash){out=b;return true;}
-#ifndef HPDF_EXPERIMENTAL
- return false;
-#else
  if(b.size()<44||b.size()>4*1024*1024||memcmp(b.data(),"DXBC",4)||word(b,20)!=1||word(b,24)!=b.size())return false;
  auto count=word(b,28);if(!count||count>32||32+4ull*count>b.size())return false;
  auto checksumInput=b;DWORD checksum[4]{};CalculateDXBCChecksum(checksumInput.data(),static_cast<DWORD>(checksumInput.size()),checksum);
@@ -57,7 +54,6 @@ inline bool normalizeNative(const std::vector<unsigned char>& b,std::vector<unsi
  memcpy(out.data()+44,b.data()+selected[0],16);memcpy(out.data()+60,b.data()+selected[1],16);memcpy(out.data()+76,b.data()+selected[2],89556);
  CalculateDXBCChecksum(out.data(),static_cast<DWORD>(out.size()),checksum);memcpy(out.data()+4,checksum,16);
  if(sha256(out.data(),out.size())!=nativeHash){out.clear();return false;}return true;
-#endif
 }
 // A hash-pinned token transformation, not a source reconstruction. All stock
 // instructions remain byte-identical except dcl_temps 73->74 and code length.

@@ -69,6 +69,10 @@ int main(int argc, char** argv)
 {
 	CHECK(argc == 4);
 	CHECK(release::select(0) == nullptr);
+    CHECK(release::select(0x010a3d40) == nullptr);
+    CHECK(release::select(0x010a0a30) == &release::profile163);
+    CHECK(release::select(0x010b0dd0) == &release::profile221);
+    CHECK(release::select(0x010b0f00) == &release::profile240);
 	CHECK(release::select(0x010a3d80) == nullptr);
 	for (int arg = 1; arg <= 3; ++arg) {
 		const auto*                profile = arg == 1 ? &release::profile240 : arg == 2 ? &release::profile221 :

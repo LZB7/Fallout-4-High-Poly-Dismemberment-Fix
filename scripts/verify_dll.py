@@ -8,7 +8,7 @@ def verify(path, experimental=False):
     data=path.read_bytes();pe=PE(data);assert pe.machine==0x8664
     exports=pe.exports();assert set(exports)=={'F4SEPlugin_Query','F4SEPlugin_Load','F4SEPlugin_Version'}
     m=pe.offset(exports['F4SEPlugin_Version'])
-    assert struct.unpack_from('<II',data,m)==(1,0x01010010 if experimental else 0x01010000)
+    assert struct.unpack_from('<II',data,m)==(1,0x01020010 if experimental else 0x01020000)
     assert data[m+8:m+264].split(b'\0')[0]==b'HighPolyDismembermentFix'
     assert struct.unpack_from('<II',data,m+0x208)==(4,4)
     expected=(0x010b0dd0,0x010b0f00)+(0,)*14
@@ -36,8 +36,10 @@ def verify(path, experimental=False):
         api.f4se-=1
         assert not query(ctypes.byref(api),ctypes.byref(info)) and not load(ctypes.byref(api))
     # Callback placeholders must never be reached on an unsupported version.
-    for runtime in [0,0x010a0a40,0x010a3d80,0x010b0f10]:
-        assert not load(ctypes.byref(Interface(0x70090,runtime,0,0,1,1)))
+    for runtime in [0,0x010a0a40,0x010a3d40,0x010a3d80,0x010b0f10]:
+        unsupported=Interface(0x70090,runtime,0,0,1,1)
+        assert not query(ctypes.byref(unsupported),ctypes.byref(info))
+        assert not load(ctypes.byref(unsupported))
     for runtime,se in [(0x010b0f00,0x70080),(0x010b0dd0,0x70070)]:
         assert not load(ctypes.byref(Interface(se,runtime,0,0,1,1)))
     assert not load(ctypes.byref(Interface(0x70090,0x010b0f00,0,1,1,1)))

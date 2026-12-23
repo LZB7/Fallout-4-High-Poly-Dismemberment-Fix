@@ -216,17 +216,10 @@ namespace hpdf
 				return nullptr;
 			}
 			auto n = field<std::uint32_t>(wp, 0x10);
-#ifdef HPDF_EXPERIMENTAL
 			if (n < 44 || n > 4 * 1024 * 1024) {
 				reason = "selected shader bytecode size outside bounded DXBC inspection";
 				return nullptr;
 			}
-#else
-			if (n != 89632) {
-				reason = "selected shader bytecode size mismatch";
-				return nullptr;
-			}
-#endif
 			std::vector<unsigned char> b(n);
 			if (!bytes(wp + 0x88, b.data(), b.size())) {
 				reason = "selected shader bytecode unreadable";
@@ -240,7 +233,7 @@ namespace hpdf
 					return nullptr;
 				}
 				b = std::move(normalized);
-				log("Experimental DXBC container differs; complete executable/signature chunks match validated shader", 8);
+				log("DXBC container differs; complete executable/signature chunks match validated shader", 8);
 			}
 			if (!correction::shaderContract(b, false)) {
 				reason = "selected shader bindings mismatch";
@@ -446,12 +439,18 @@ namespace hpdf
 		HMODULE  module{};
 		// Pin: hooks and the trampoline reference this module for the process lifetime.
 		if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN, reinterpret_cast<LPCWSTR>(&StartRuntime), &module)) {
-			settings.enabled = false;
+			WriteLogLine("Module pin failed; no hooks installed");
+			settings.ready = false;
 			return settings;
 		}
 		wchar_t      path[32768]{};
 		auto         size = GetModuleFileNameW(module, path, 32768);
-		std::wstring dir(path, size);
+		if (!size || size >= 32768) {
+            WriteLogLine("Cannot resolve plugin directory; no hooks installed");
+            settings.ready = false;
+            return settings;
+        }
+        std::wstring dir(path, size);
 		dir.resize(dir.find_last_of(L"\\/") + 1);
 		auto ini = dir + L"HighPolyDismembermentFix.ini";
 		settings.enabled = GetPrivateProfileIntW(L"General", L"Enabled", 1, ini.c_str()) != 0;

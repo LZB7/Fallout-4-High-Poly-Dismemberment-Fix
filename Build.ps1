@@ -48,8 +48,8 @@ try {
             }
             throw "Missing Address Library for $version"
         }
-        & $Python scripts/verify_profiles.py --reference240 $ReferenceAE --reference221 $Reference221
-        if ($LASTEXITCODE) { throw 'AE reference hashes failed' }
+        & $Python scripts/verify_profiles.py --og $ReferenceOG --reference240 $ReferenceAE --reference221 $Reference221
+        if ($LASTEXITCODE) { throw 'Reference hashes failed' }
         & xmake build SiteTests
         if ($LASTEXITCODE) { throw 'Site test build failed' }
         & "./$out/SiteTests.exe" 163 $ReferenceOG (Find-AddressBin '1-10-163') 221 $Reference221 (Find-AddressBin '1-11-221') 240 $ReferenceAE (Find-AddressBin '1-11-240')
@@ -68,11 +68,9 @@ try {
         if ($LASTEXITCODE) { throw 'Correction test build failed' }
         & "./$out/CorrectionTests.exe"
         if ($LASTEXITCODE) { throw 'Correction tests failed' }
-        if ($Variant -eq 'experimental') {
-            & xmake build ShaderIdentityTests
-            if ($LASTEXITCODE) { throw 'Shader identity test build failed' }
-            & "./$out/ShaderIdentityTests.exe"
-            if ($LASTEXITCODE) { throw 'Shader identity tests failed' }
-        }
+        & xmake build ShaderIdentityTests
+        if ($LASTEXITCODE) { throw 'Shader identity test build failed' }
+        & "./$out/ShaderIdentityTests.exe"
+        if ($LASTEXITCODE) { throw 'Shader identity tests failed' }
     }
 } finally { $env:XSE_FO4_MODS_PATH=$mods; $env:XSE_FO4_GAME_PATH=$game; Pop-Location }

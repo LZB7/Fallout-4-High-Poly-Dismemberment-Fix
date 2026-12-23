@@ -1,14 +1,38 @@
-High-Poly Dismemberment Fix 1.1.0 exact shader
+Fallout 4 High-Poly Dismemberment Fix 1.2.0
+Main multi-runtime candidate
 
-Local CommonLibF4 integration candidate. No release or gameplay certification.
-Use only one variant. Requires matching F4SE and Address Library for F4SE
-Plugins, x64 Visual C++ 2015-2022 runtime, D3D11 and D3DCompiler 47.
-Accepted runtime / minimum F4SE pairs
-1.10.163 / 0.6.23, 1.11.221 / 0.7.8, 1.11.240 / 0.7.9. NG disabled.
-Place DLL and INI in Data/F4SE/Plugins beside version-X-Y-Z-0.bin.
-Remove older listeners and other copies first. Remove DLL and INI to uninstall.
-Enabled=1 activates checks. Verbose=0 limits messages. For diagnostics use
-Verbose=1 and inspect My Games/<game>/F4SE/HighPolyDismembermentFix.log
-under Documents. Unsupported shaders or resources retain native behavior.
-Meshes still require valid segments, cut offsets and matching SSF entries.
-See THIRD_PARTY_NOTICES.txt, LICENSING.md and the adjacent source archive.
+Corrects truncated high-poly dismemberment ranges and accepts valid empty
+subsegments. One CommonLibF4 plugin now covers three exact runtime profiles.
+
+Requirements
+  Fallout 4 1.10.163 / F4SE 0.6.23 / version-1-10-163-0.bin
+  Fallout 4 1.11.221 / F4SE 0.7.8  / version-1-11-221-0.bin
+  Fallout 4 1.11.240 / F4SE 0.7.9  / version-1-11-240-0.bin
+  NG 1.10.980 and 1.10.984 are disabled in both builds.
+
+Install matching F4SE and Address Library for F4SE Plugins plus the
+Microsoft Visual C++ x64 runtime (VS 2022 or compatible newer version).
+Remove older listeners and other versions of this fix. Use Data as the
+mod manager data root or merge Data into the game directory. Confirm the
+DLL, INI and matching Address Library BIN are in Data/F4SE/Plugins.
+Start through F4SE. Uninstall by removing this DLL and INI only.
+
+Enabled=1 and Verbose=0 are the defaults. To troubleshoot set Verbose=1
+and restart. Look in Documents/My Games/<game>/F4SE for
+HighPolyDismembermentFix.log. Check the F4SE log if the plugin never loads.
+Look for the version, runtime and three installed hooks. A supported high
+start should log corrected shader readiness. Failed checks retain native
+processing, which can still show the original high-poly bug.
+
+Requires valid segmentation, cut offsets and matching SSF definitions.
+No custom SSF, polygon reduction or triangle reordering is required by the
+fix. It does not widen triangle counts or generated vertex IDs.
+
+Automated validation covers all three enabled profiles and WARP replay.
+The maintainer tested the standalone maintenance builds on 1.11.240.
+srchnfnd tested modified PR code on OG. These candidates await gameplay
+confirmation. There is no gameplay claim for 1.11.221.
+
+CommonLibF4 port by asdasdduck. Empty-row report, example, proposed fix
+and independent OG testing by srchnfnd. See NOTICE.txt for license terms
+and the matching source archive.

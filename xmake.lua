@@ -2,8 +2,8 @@ set_xmakever("3.0.0")
 
 includes("lib/commonlibf4")
 
--- Primary 1.1.0; experimental 1.1.1 so the two DLLs are distinguishable.
-local version = has_config("experimental") and "1.1.1" or "1.1.0"
+-- Primary 1.2.0; experimental 1.2.1 so the two DLLs are distinguishable.
+local version = has_config("experimental") and "1.2.1" or "1.2.0"
 
 set_project("HighPolyDismembermentFix")
 set_version(version)
@@ -15,12 +15,11 @@ set_defaultmode("release")
 
 add_rules("mode.debug", "mode.release", "mode.releasedbg")
 
--- Experimental (xmake f --experimental=y): also accept checksum-valid DXBC containers whose complete
--- executable/signature chunks reconstruct to the validated DismemberCS.
+-- Profile selection only. Both builds enforce identical shader checks.
 option("experimental", function()
     set_default(false)
     set_showmenu(true)
-    set_description("Build the experimental shader-container variant")
+    set_description("Include additional reviewed runtime profiles, if any")
     add_defines("HPDF_EXPERIMENTAL=1")
 end)
 

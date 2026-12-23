@@ -19,6 +19,7 @@ struct RuntimeAddresses
 
 struct Settings
 {
+	bool ready{ true };
 	bool enabled{ true };
 	bool verbose{ false };
 };

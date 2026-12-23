@@ -80,10 +80,17 @@ inline constexpr Contract contracts163[]={
 };
 // OG uses the decoded memory image. Sites.h additionally verifies the three segment getters.
 inline constexpr Profile profile163={0x10a0a30,0x6ce6000,0x67347b4,0x61e0900,0x2b47f6,0x28dcdef,0x1d100e0,0x1cd5890,0x60170,"1.10.163.0",contracts163,12,{0x2b13f7,0x2b4200},{0x2b46ee,0x1d11a40}};
-inline const Profile* select(std::uint32_t r) {
- if(r==profile240.runtime)return &profile240;
- if(r==profile221.runtime)return &profile221;
- if(r==profile163.runtime)return &profile163;
+// Promote reviewed profiles by moving them into the common list. Keep
+// the plugin metadata and rejection tests synchronized with these lists.
+inline constexpr const Profile* enabledProfiles[]={
+ &profile163,&profile221,&profile240,
+#ifdef HPDF_EXPERIMENTAL
+ // No NG entry without an exact executable and matching ID contracts.
+#endif
+};
+inline constexpr const Profile* select(std::uint32_t r) {
+ for(auto p:enabledProfiles)if(r==p->runtime)return p;
  return nullptr;
 }
+static_assert(!select(0x010a3d40) && !select(0x010a3d80));
 }

@@ -1,5 +1,5 @@
 Original LZB7 source under MIT. Combined build subject to GPLv3 and
-the attached exceptions. No warranty. See LICENSING.md and ThirdPartyNotices.
+the attached exceptions. No warranty. See docs/LICENSING.md in the corresponding source.
 CommonLibF4 and commonlib-shared contributors, including the inherited
 MIT work of ryan-rsm-mckenzie. DearModdingUI-API is a header-only build
 dependency. spdlog 1.16.0 by Gabi Melman and contributors.

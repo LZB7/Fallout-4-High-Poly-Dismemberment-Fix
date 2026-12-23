@@ -69,15 +69,19 @@ namespace hpdf
 			const auto shapeHook = reinterpret_cast<std::uintptr_t>(&ShapeHook);
 			const auto uploadHook = reinterpret_cast<std::uintptr_t>(&UploadHook);
 			const auto runHook = reinterpret_cast<std::uintptr_t>(&RunHook);
-			if (trampoline.free_size() < 3 * 14)
-				return false;
+			if (trampoline.free_size() < 3 * 14) {
+                WriteLogLine("F4SE trampoline missing or too small");
+                return false;
+            }
 			// This pinned trampoline allocates contiguous 14-byte branch stubs.
 			// Reject unreachable pools before any rel32 narrowing or instruction write.
 			const auto next = reinterpret_cast<std::intptr_t>(trampoline.allocate(std::size_t{ 0 }));
 			for (auto site : siteList) {
 				const auto delta = next - static_cast<std::intptr_t>(site + 5);
-				if (delta < INT32_MIN || delta > INT32_MAX - 42)
-					return false;
+				if (delta < INT32_MIN || delta > INT32_MAX - 42) {
+                    WriteLogLine("F4SE trampoline outside branch range");
+                    return false;
+                }
 			}
 			auto flush = []() { return REX::W32::FlushInstructionCache(REX::W32::GetCurrentProcess(), nullptr, 0); };
 			bool ok = false;
@@ -145,6 +149,7 @@ F4SE_PLUGIN_LOAD(const F4SE::LoadInterface* a_f4se)
 	F4SE::Init(a_f4se, { .trampoline = true, .trampolineSize = 128, .hook = false });
 	try {
 		const auto settings = hpdf::StartRuntime(profile->name);
+		if (!settings.ready) return false;
 		if (!settings.enabled) {
 			hpdf::WriteLogLine("Disabled in configuration; zero hooks installed");
 			return true;
