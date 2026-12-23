@@ -27,9 +27,13 @@ inline Plan prepare(Mode mode,const diag::Context& c,const std::array<std::uint3
   if(r.triangles>0xffff)return reject("count exceeds 16 bits");
   if(r.start%3)return reject("unaligned source start");
   if(std::uint64_t(r.start)+3ull*r.triangles>c.entries)return reject("source range out of bounds");
-  if(w[36+4*i]!=((r.start<<16)|(r.triangles&0xffff)))return reject("packed record differs from source");
+  // Empty rows may retain their packed start or be cleared by the engine.
+  const auto packed=w[36+4*i];
+  if(packed!=((r.start<<16)|r.triangles) && !(r.triangles==0 && packed==0))
+   return reject("packed record differs from source");
   // Preserve all three native flag words, including disabled/empty records.
   for(unsigned f=1;f<=3;++f)if(w[36+4*i+f]>1)return reject("unknown record flag");
+  if(!r.triangles)continue;
   p.sideband|=((r.start>>16)&3u)<<(2*i);high|=r.start>65535;
  }
  if(mode==Mode::Zero&&high)return reject("zero-sideband test requires native-representable starts");
